@@ -1,0 +1,28 @@
+name: APK
+on:
+  workflow_dispatch:
+  push:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.9
+      - name: Compilar
+        run: |
+          unzip -q "$(ls *.zip | head -1)" -d p
+          cd "$(dirname "$(find p -name settings.gradle | head -1)")"
+          gradle assembleDebug --no-daemon
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Taller-Montalvan.apk"
+      - name: Publicar
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "apk-${{ github.run_number }}" Taller-Montalvan.apk --title "Taller Montalvan ${{ github.run_number }}" --notes "APK para instalar en Android"
